@@ -45,7 +45,7 @@ func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	h, _ := s.mux.Handler(r)
-	h.(HandlerFunc)(c, r, w)
+	h.(*handler).chain(c, r, w)
 }
 
 func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -53,9 +53,9 @@ func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFun
 	if method != "" {
 		pattern = method + " " + pattern
 	}
-	handler := applyMiddleware(h, m...)
+	chain := applyMiddleware(h, m...)
 
-	s.mux.Handle(pattern, handler)
+	s.mux.Handle(pattern, &handler{chain})
 }
 
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {

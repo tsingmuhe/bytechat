@@ -16,5 +16,9 @@ func applyMiddleware(h HandlerFunc, middleware ...MiddlewareFunc) HandlerFunc {
 	return h
 }
 
-func (HandlerFunc) ServeHTTP(http.ResponseWriter, *http.Request) {
+type handler struct {
+	chain HandlerFunc
+}
+
+func (*handler) ServeHTTP(http.ResponseWriter, *http.Request) {
 }
