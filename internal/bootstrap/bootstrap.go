@@ -13,12 +13,12 @@ import (
 
 type App struct {
 	logger *slog.Logger
-	router web.Router
+	mux    *web.ServeMux
 }
 
 func (app *App) Run(ctx context.Context, address string) error {
 	svr := web.Server{Address: address, Logger: app.logger}
-	if err := svr.Serve(ctx, app.router); err != nil {
+	if err := svr.Serve(ctx, app.mux); err != nil {
 		app.logger.Error("failed to serve", "error", err)
 		return err
 	}
@@ -30,11 +30,11 @@ func Run() error {
 	defer cancel()
 
 	app := &App{
-		router: web.NewServeMux(),
+		mux:    web.NewServeMux(),
 		logger: slog.New(slog.NewJSONHandler(os.Stdout, nil)),
 	}
 
-	routes.API(app.router)
+	routes.API(app.mux)
 
 	return app.Run(ctx, ":8080")
 }

@@ -1,12 +1,14 @@
 package web
 
-import "net/http"
+import (
+	"net/http"
+	"sync"
+)
 
 var _ Router = &ServeMux{}
 
 type Router interface {
 	Method(method, path string, h HandlerFunc, m ...MiddlewareFunc)
-
 	Handle(path string, h HandlerFunc, m ...MiddlewareFunc)
 
 	GET(path string, h HandlerFunc, m ...MiddlewareFunc)
@@ -21,66 +23,77 @@ type Router interface {
 }
 
 type ServeMux struct {
-	mux *http.ServeMux
+	mux         *http.ServeMux
+	contextPool sync.Pool
 }
 
-func NewServeMux() ServeMux {
-	return ServeMux{
-		mux: http.NewServeMux(),
+func NewServeMux() *ServeMux {
+	s := new(ServeMux)
+
+	s.mux = http.NewServeMux()
+	s.contextPool.New = func() any {
+		return newContext()
 	}
+
+	return s
 }
 
-func (s ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mux.ServeHTTP(w, r)
+func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	c := s.contextPool.Get().(*valueCtx)
+	defer func() {
+		s.contextPool.Put(c)
+	}()
+
+	h, _ := s.mux.Handler(r)
+	h.(HandlerFunc)(c, r, w)
 }
 
-func (s ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
 	pattern := path
 	if method != "" {
-		pattern = method + " " + path
+		pattern = method + " " + pattern
 	}
+	handler := applyMiddleware(h, m...)
 
-	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-
-	})
+	s.mux.Handle(pattern, handler)
 }
 
-func (s ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method("", path, h, m...)
 }
 
-func (s ServeMux) GET(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) GET(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodGet, path, h, m...)
 }
 
-func (s ServeMux) HEAD(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) HEAD(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodHead, path, h, m...)
 }
 
-func (s ServeMux) POST(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) POST(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodPost, path, h, m...)
 }
 
-func (s ServeMux) PUT(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) PUT(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodPut, path, h, m...)
 }
 
-func (s ServeMux) PATCH(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) PATCH(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodPatch, path, h, m...)
 }
 
-func (s ServeMux) DELETE(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) DELETE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodDelete, path, h, m...)
 }
 
-func (s ServeMux) CONNECT(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) CONNECT(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodConnect, path, h, m...)
 }
 
-func (s ServeMux) OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodOptions, path, h, m...)
 }
 
-func (s ServeMux) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
+func (s *ServeMux) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodTrace, path, h, m...)
 }

@@ -8,5 +8,5 @@ import (
 )
 
 func HelloWorld(ctx web.Context, r *http.Request, w http.ResponseWriter) {
-	fmt.Fprintf(w, "Hello, world!\n")
+	fmt.Fprintf(w, ctx.Name())
 }
