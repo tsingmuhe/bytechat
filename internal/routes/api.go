@@ -7,5 +7,5 @@ import (
 )
 
 func API(router web.Router) {
-	router.GET("/", handlers.HelloWorld, middlewares.TestMiddleware)
+	router.GET("/hello", handlers.HelloWorld, middlewares.TestMiddleware)
 }
