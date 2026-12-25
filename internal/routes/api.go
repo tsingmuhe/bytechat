@@ -1,12 +1,10 @@
 package routes
 
 import (
-	"fmt"
-	"net/http"
+	"github.com/tsingmuhe/bytechat/internal/handlers"
+	"github.com/tsingmuhe/bytechat/pkg/web"
 )
 
-func API(router *http.ServeMux) {
-	router.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "Hello, world!\n")
-	})
+func API(router web.Router) {
+	router.GET("/", handlers.HelloWorld)
 }

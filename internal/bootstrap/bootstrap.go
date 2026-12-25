@@ -3,7 +3,6 @@ package bootstrap
 import (
 	"context"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,7 +13,7 @@ import (
 
 type App struct {
 	logger *slog.Logger
-	router *http.ServeMux
+	router web.Router
 }
 
 func (app *App) Run(ctx context.Context, address string) error {
@@ -31,7 +30,7 @@ func Run() error {
 	defer cancel()
 
 	app := &App{
-		router: http.NewServeMux(),
+		router: web.NewServeMux(),
 		logger: slog.New(slog.NewJSONHandler(os.Stdout, nil)),
 	}
 
