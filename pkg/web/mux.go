@@ -40,6 +40,15 @@ func (s *ServeMux) Use(m ...MiddlewareFunc) {
 }
 
 func (s *ServeMux) Group(path string, f func(r Router)) Router {
+	g := &routeGroup{
+		mux:    s,
+		prefix: path,
+	}
+	f(g)
+	return g
+}
+
+func (s *ServeMux) mount(path string, h HandlerFunc) {
 	//TODO implement me
 	panic("implement me")
 }
@@ -95,6 +104,81 @@ func (s *ServeMux) NotFound(h HandlerFunc) {
 }
 
 func (s *ServeMux) MethodNotAllowed(h HandlerFunc) {
+	//TODO implement me
+	panic("implement me")
+}
+
+type routeGroup struct {
+	mux         *ServeMux
+	prefix      string
+	middlewares []MiddlewareFunc
+}
+
+func (r *routeGroup) Use(m ...MiddlewareFunc) {
+	r.middlewares = append(r.middlewares, m...)
+}
+
+func (r *routeGroup) Group(path string, f func(r Router)) Router {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (r *routeGroup) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method("", path, h, m...)
+}
+
+func (r *routeGroup) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
+	p := r.prefix + path
+
+	middlewares := make([]MiddlewareFunc, 0, len(r.middlewares)+len(m))
+	middlewares = append(middlewares, r.middlewares...)
+	middlewares = append(middlewares, m...)
+
+	r.mux.Method(method, p, h, middlewares...)
+}
+
+func (r *routeGroup) GET(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodGet, path, h, m...)
+}
+
+func (r *routeGroup) HEAD(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodHead, path, h, m...)
+}
+
+func (r *routeGroup) POST(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodPost, path, h, m...)
+}
+
+func (r *routeGroup) PUT(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodPut, path, h, m...)
+}
+
+func (r *routeGroup) PATCH(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodPatch, path, h, m...)
+}
+
+func (r *routeGroup) DELETE(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodDelete, path, h, m...)
+}
+
+func (r *routeGroup) CONNECT(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodConnect, path, h, m...)
+}
+
+func (r *routeGroup) OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodOptions, path, h, m...)
+}
+
+func (r *routeGroup) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	r.Method(http.MethodTrace, path, h, m...)
+}
+
+func (r *routeGroup) NotFound(h HandlerFunc) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (r *routeGroup) MethodNotAllowed(h HandlerFunc) {
 	//TODO implement me
 	panic("implement me")
 }
