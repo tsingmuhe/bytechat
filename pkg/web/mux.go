@@ -7,8 +7,6 @@ import (
 )
 
 type ServeMux struct {
-	parent *ServeMux
-
 	tree routingNode
 
 	middlewares []MiddlewareFunc
