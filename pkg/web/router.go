@@ -8,8 +8,12 @@ import (
 var _ Router = &ServeMux{}
 
 type Router interface {
-	Method(method, path string, h HandlerFunc, m ...MiddlewareFunc)
+	Use(middleware ...MiddlewareFunc)
+
+	Group(path string, f func(r Router)) Router
+
 	Handle(path string, h HandlerFunc, m ...MiddlewareFunc)
+	Method(method, path string, h HandlerFunc, m ...MiddlewareFunc)
 
 	GET(path string, h HandlerFunc, m ...MiddlewareFunc)
 	HEAD(path string, h HandlerFunc, m ...MiddlewareFunc)
@@ -20,6 +24,9 @@ type Router interface {
 	CONNECT(path string, h HandlerFunc, m ...MiddlewareFunc)
 	OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc)
 	TRACE(path string, h HandlerFunc, m ...MiddlewareFunc)
+
+	NotFound(h HandlerFunc)
+	MethodNotAllowed(h HandlerFunc)
 }
 
 type ServeMux struct {
@@ -42,6 +49,20 @@ func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mux.ServeHTTP(w, r)
 }
 
+func (s *ServeMux) Use(middleware ...MiddlewareFunc) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s *ServeMux) Group(path string, f func(r Router)) Router {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
+	s.Method("", path, h, m...)
+}
+
 func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
 	pattern := path
 	if method != "" {
@@ -57,10 +78,6 @@ func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFun
 
 		chain(c, r, w)
 	})
-}
-
-func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
-	s.Method("", path, h, m...)
 }
 
 func (s *ServeMux) GET(path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -97,4 +114,14 @@ func (s *ServeMux) OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc) {
 
 func (s *ServeMux) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodTrace, path, h, m...)
+}
+
+func (s *ServeMux) NotFound(h HandlerFunc) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (s *ServeMux) MethodNotAllowed(h HandlerFunc) {
+	//TODO implement me
+	panic("implement me")
 }
