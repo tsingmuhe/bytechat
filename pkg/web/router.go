@@ -6,7 +6,6 @@ type Router interface {
 	Use(m ...MiddlewareFunc)
 	Group(path string, f func(r Router)) Router
 	Handle(path string, h HandlerFunc, m ...MiddlewareFunc)
-	Method(method, path string, h HandlerFunc, m ...MiddlewareFunc)
 	GET(path string, h HandlerFunc, m ...MiddlewareFunc)
 	HEAD(path string, h HandlerFunc, m ...MiddlewareFunc)
 	POST(path string, h HandlerFunc, m ...MiddlewareFunc)

@@ -8,4 +8,22 @@ import (
 
 func API(router web.Router) {
 	router.GET("/hello", handlers.HelloWorld, middlewares.TestMiddleware)
+
+	router.Use(middlewares.TestMiddleware)
+
+	router.Group("/users", func(r web.Router) {
+		r.Use(middlewares.TestMiddleware)
+
+		r.ANY("")
+		r.Handle()
+		r.Group()
+		r.GET()
+
+		r.Group("/dad", func(r web.Router) {
+			r.Use(middlewares.TestMiddleware)
+
+			r.GET()
+		})
+	})
+
 }
