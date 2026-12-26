@@ -49,6 +49,11 @@ func (s *ServeMux) Group(path string, f func(r Router)) Router {
 	return g
 }
 
+func (s *ServeMux) method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
+	//TODO implement me
+	panic("implement me")
+}
+
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.method("", path, h, m...)
 }
@@ -89,11 +94,6 @@ func (s *ServeMux) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.method(http.MethodTrace, path, h, m...)
 }
 
-func (s *ServeMux) method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
-	//TODO implement me
-	panic("implement me")
-}
-
 type routeGroup struct {
 	mux         *ServeMux
 	prefix      string
@@ -112,6 +112,11 @@ func (r *routeGroup) Group(path string, f func(r Router)) Router {
 	}
 	f(g)
 	return g
+}
+
+func (r *routeGroup) method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
+	p := r.prefix + path
+	r.mux.method(method, p, h, slices.Concat(r.middlewares, m)...)
 }
 
 func (r *routeGroup) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -152,9 +157,4 @@ func (r *routeGroup) OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc) {
 
 func (r *routeGroup) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	r.method(http.MethodTrace, path, h, m...)
-}
-
-func (r *routeGroup) method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
-	p := r.prefix + path
-	r.mux.method(method, p, h, slices.Concat(r.middlewares, m)...)
 }
