@@ -15,7 +15,3 @@ func applyMiddleware(h HandlerFunc, middleware ...MiddlewareFunc) HandlerFunc {
 	}
 	return h
 }
-
-func mergeMiddleware(m1 []MiddlewareFunc, m2 []MiddlewareFunc) []MiddlewareFunc {
-
-}

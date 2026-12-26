@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"slices"
 	"sync"
 )
 
@@ -98,16 +99,6 @@ func (s *ServeMux) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method(http.MethodTrace, path, h, m...)
 }
 
-func (s *ServeMux) NotFound(h HandlerFunc) {
-	//TODO implement me
-	panic("implement me")
-}
-
-func (s *ServeMux) MethodNotAllowed(h HandlerFunc) {
-	//TODO implement me
-	panic("implement me")
-}
-
 type routeGroup struct {
 	mux         *ServeMux
 	prefix      string
@@ -119,8 +110,13 @@ func (r *routeGroup) Use(m ...MiddlewareFunc) {
 }
 
 func (r *routeGroup) Group(path string, f func(r Router)) Router {
-	//TODO implement me
-	panic("implement me")
+	g := &routeGroup{
+		mux:         r.mux,
+		prefix:      r.prefix + path,
+		middlewares: slices.Clone(r.middlewares),
+	}
+	f(g)
+	return g
 }
 
 func (r *routeGroup) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -129,12 +125,7 @@ func (r *routeGroup) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
 
 func (r *routeGroup) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
 	p := r.prefix + path
-
-	middlewares := make([]MiddlewareFunc, 0, len(r.middlewares)+len(m))
-	middlewares = append(middlewares, r.middlewares...)
-	middlewares = append(middlewares, m...)
-
-	r.mux.Method(method, p, h, middlewares...)
+	r.mux.Method(method, p, h, slices.Concat(r.middlewares, m)...)
 }
 
 func (r *routeGroup) GET(path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -171,14 +162,4 @@ func (r *routeGroup) OPTIONS(path string, h HandlerFunc, m ...MiddlewareFunc) {
 
 func (r *routeGroup) TRACE(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	r.Method(http.MethodTrace, path, h, m...)
-}
-
-func (r *routeGroup) NotFound(h HandlerFunc) {
-	//TODO implement me
-	panic("implement me")
-}
-
-func (r *routeGroup) MethodNotAllowed(h HandlerFunc) {
-	//TODO implement me
-	panic("implement me")
 }
