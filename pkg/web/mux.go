@@ -38,18 +38,16 @@ func (s *ServeMux) Use(m ...MiddlewareFunc) {
 	s.middlewares = append(s.middlewares, m...)
 }
 
-func (s *ServeMux) Group(path string, f func(r Router)) Router {
+func (s *ServeMux) Group(path string, f func(r Router)) {
 	g := &routeGroup{
 		mux:    s,
 		prefix: path,
 	}
 	f(g)
-	return g
 }
 
-func (s *ServeMux) method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
-	//TODO implement me
-	panic("implement me")
+func (s *ServeMux) method(method, path string, handler HandlerFunc, middlewares ...MiddlewareFunc) {
+	handler = applyMiddlewares(handler, middlewares...)
 }
 
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -102,14 +100,13 @@ func (r *routeGroup) Use(m ...MiddlewareFunc) {
 	r.middlewares = append(r.middlewares, m...)
 }
 
-func (r *routeGroup) Group(path string, f func(r Router)) Router {
+func (r *routeGroup) Group(path string, f func(r Router)) {
 	g := &routeGroup{
 		mux:         r.mux,
 		prefix:      r.prefix + path,
 		middlewares: slices.Clone(r.middlewares),
 	}
 	f(g)
-	return g
 }
 
 func (r *routeGroup) method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
