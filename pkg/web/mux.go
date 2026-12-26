@@ -74,6 +74,9 @@ func (s *ServeMux) Group(path string, f func(r Router)) {
 
 func (s *ServeMux) method(method, path string, handler HandlerFunc, middlewares ...MiddlewareFunc) {
 	handler = applyMiddlewares(handler, middlewares...)
+
+	//TODO implement me
+	panic("implement me")
 }
 
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
