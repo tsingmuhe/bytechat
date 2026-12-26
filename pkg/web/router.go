@@ -39,19 +39,7 @@ func NewServeMux() *ServeMux {
 }
 
 func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	c := s.contextPool.Get().(*valueCtx)
-	defer func() {
-		s.contextPool.Put(c)
-	}()
-
-	h, _ := s.mux.Handler(r)
-
-	if hl, ok := h.(*handler); ok {
-		hl.chain(c, r, w)
-		return
-	}
-
-	h.ServeHTTP(w, r)
+	s.mux.ServeHTTP(w, r)
 }
 
 func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFunc) {
@@ -61,7 +49,14 @@ func (s *ServeMux) Method(method, path string, h HandlerFunc, m ...MiddlewareFun
 	}
 	chain := applyMiddleware(h, m...)
 
-	s.mux.Handle(pattern, &handler{chain})
+	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		c := s.contextPool.Get().(*valueCtx)
+		defer func() {
+			s.contextPool.Put(c)
+		}()
+
+		chain(c, r, w)
+	})
 }
 
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
