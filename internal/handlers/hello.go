@@ -8,7 +8,5 @@ import (
 )
 
 func HelloWorld(ctx web.Context, r *http.Request, w http.ResponseWriter) {
-
-	r.PathValue()
-	fmt.Fprintf(w, ctx.Name())
+	fmt.Fprintf(w, "hello world\n")
 }

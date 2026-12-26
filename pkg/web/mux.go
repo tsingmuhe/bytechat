@@ -8,7 +8,7 @@ import (
 )
 
 type ServeMux struct {
-	tree routingNode
+	tree map[string]HandlerFunc
 
 	middlewares []MiddlewareFunc
 	chain       HandlerFunc
@@ -23,7 +23,7 @@ type ServeMux struct {
 func NewServeMux() *ServeMux {
 	mux := new(ServeMux)
 
-	mux.tree = routingNode{}
+	mux.tree = make(map[string]HandlerFunc)
 	mux.contextPool.New = func() any {
 		return newContext(mux)
 	}
@@ -39,7 +39,7 @@ func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	c.Reset()
 
-	c.handler = s.handler(r)
+	c.handler = s.findHandler(r)
 	if s.chain == nil {
 		c.handler(c, r, w)
 	} else {
@@ -47,9 +47,12 @@ func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *ServeMux) handler(r *http.Request) HandlerFunc {
-	//TODO implement me
-	panic("implement me")
+func (s *ServeMux) findHandler(r *http.Request) HandlerFunc {
+	method := r.Method
+	escapedPath := r.URL.EscapedPath()
+	path := escapedPath
+	key := method + " " + path
+	return s.tree[key]
 }
 
 func (s *ServeMux) Use(m ...MiddlewareFunc) {
@@ -75,8 +78,8 @@ func (s *ServeMux) Group(path string, f func(r Router)) {
 func (s *ServeMux) method(method, path string, handler HandlerFunc, middlewares ...MiddlewareFunc) {
 	handler = applyMiddlewares(handler, middlewares...)
 
-	//TODO implement me
-	panic("implement me")
+	key := method + " " + path
+	s.tree[key] = handler
 }
 
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
