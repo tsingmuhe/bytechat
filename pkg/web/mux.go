@@ -1,6 +1,7 @@
 package web
 
 import (
+	"log/slog"
 	"net/http"
 	"slices"
 	"sync"
@@ -15,6 +16,7 @@ type ServeMux struct {
 	notFoundHandler         HandlerFunc
 	methodNotAllowedHandler HandlerFunc
 
+	logger      *slog.Logger
 	contextPool sync.Pool
 }
 
@@ -23,19 +25,43 @@ func NewServeMux() *ServeMux {
 
 	mux.tree = routingNode{}
 	mux.contextPool.New = func() any {
-		return newContext()
+		return newContext(mux)
 	}
 
 	return mux
 }
 
 func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	c := s.contextPool.Get().(*valueCtx)
+	defer func() {
+		s.contextPool.Put(c)
+	}()
+
+	c.Reset()
+
+	c.handler = s.handler(r)
+	if s.chain == nil {
+		c.handler(c, r, w)
+	} else {
+		s.chain(c, r, w)
+	}
+}
+
+func (s *ServeMux) handler(r *http.Request) HandlerFunc {
 	//TODO implement me
 	panic("implement me")
 }
 
 func (s *ServeMux) Use(m ...MiddlewareFunc) {
 	s.middlewares = append(s.middlewares, m...)
+	s.buildChain()
+}
+
+func (s *ServeMux) buildChain() {
+	dispatch := func(c Context, r *http.Request, w http.ResponseWriter) {
+		c.(*valueCtx).handler(c, r, w)
+	}
+	s.chain = applyMiddlewares(dispatch, s.middlewares...)
 }
 
 func (s *ServeMux) Group(path string, f func(r Router)) {
