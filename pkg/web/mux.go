@@ -49,11 +49,6 @@ func (s *ServeMux) Group(path string, f func(r Router)) Router {
 	return g
 }
 
-func (s *ServeMux) mount(path string, h HandlerFunc) {
-	//TODO implement me
-	panic("implement me")
-}
-
 func (s *ServeMux) Handle(path string, h HandlerFunc, m ...MiddlewareFunc) {
 	s.Method("", path, h, m...)
 }
