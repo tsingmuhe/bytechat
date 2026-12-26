@@ -8,7 +8,7 @@ import (
 var _ Router = &ServeMux{}
 
 type Router interface {
-	Use(middleware ...MiddlewareFunc)
+	Use(m ...MiddlewareFunc)
 
 	Group(path string, f func(r Router)) Router
 
@@ -49,7 +49,7 @@ func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mux.ServeHTTP(w, r)
 }
 
-func (s *ServeMux) Use(middleware ...MiddlewareFunc) {
+func (s *ServeMux) Use(m ...MiddlewareFunc) {
 	//TODO implement me
 	panic("implement me")
 }
