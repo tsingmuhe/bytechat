@@ -118,7 +118,7 @@ func (s *ServeMux) handle(method, path string, h HandlerFunc, m ...MiddlewareFun
 			s.contextPool.Put(c)
 		}()
 
-		c.Reset()
+		c.Reset(r.Context())
 
 		chain(c, r, w)
 	})

@@ -13,14 +13,14 @@ type Context interface {
 }
 
 type valueCtx struct {
-	context.Context
+	lock sync.RWMutex
 
-	mux *ServeMux
-
-	lock  sync.RWMutex
-	store map[string]any
-
+	mux    *ServeMux
 	logger *slog.Logger
+
+	//reset
+	context.Context
+	store map[string]any
 }
 
 func (c *valueCtx) Get(key string) (any, bool) {
@@ -39,14 +39,14 @@ func (c *valueCtx) Set(key string, val any) {
 	c.lock.Unlock()
 }
 
-func (c *valueCtx) Reset() {
+func (c *valueCtx) Reset(context context.Context) {
 	clear(c.store)
+	c.Context = context
 }
 
 func newContext(mux *ServeMux) *valueCtx {
 	return &valueCtx{
-		Context: context.Background(),
-		mux:     mux,
-		logger:  mux.logger,
+		mux:    mux,
+		logger: mux.logger,
 	}
 }
