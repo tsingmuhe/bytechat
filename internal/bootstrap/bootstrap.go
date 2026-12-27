@@ -29,9 +29,11 @@ func Run() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
 	app := &App{
-		mux:    web.NewServeMux(),
-		logger: slog.New(slog.NewJSONHandler(os.Stdout, nil)),
+		mux:    web.NewServeMux(logger),
+		logger: logger,
 	}
 
 	routes.API(app.mux)
