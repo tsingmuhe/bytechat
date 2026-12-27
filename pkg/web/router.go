@@ -40,13 +40,14 @@ func NewServeMux(logger *slog.Logger) *ServeMux {
 	mux := new(ServeMux)
 
 	mux.mux = http.NewServeMux()
-	mux.contextPool.New = func() any {
-		return newContext(mux)
-	}
 
 	mux.logger = logger
 	if mux.logger == nil {
 		mux.logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	}
+
+	mux.contextPool.New = func() any {
+		return newContext(mux)
 	}
 
 	return mux

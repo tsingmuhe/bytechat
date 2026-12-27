@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"log/slog"
-	"os"
 	"sync"
 )
 
@@ -16,12 +15,12 @@ type Context interface {
 type valueCtx struct {
 	context.Context
 
-	mux     *ServeMux
-	handler HandlerFunc
-	logger  *slog.Logger
+	mux *ServeMux
 
 	lock  sync.RWMutex
 	store map[string]any
+
+	logger *slog.Logger
 }
 
 func (c *valueCtx) Get(key string) (any, bool) {
@@ -42,20 +41,12 @@ func (c *valueCtx) Set(key string, val any) {
 
 func (c *valueCtx) Reset() {
 	clear(c.store)
-	c.handler = nil
 }
 
 func newContext(mux *ServeMux) *valueCtx {
-	c := &valueCtx{
+	return &valueCtx{
 		Context: context.Background(),
 		mux:     mux,
+		logger:  mux.logger,
 	}
-
-	logger := mux.logger
-	if logger == nil {
-		logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	}
-	c.logger = logger
-
-	return c
 }
