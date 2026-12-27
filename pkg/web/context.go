@@ -3,24 +3,27 @@ package web
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"sync"
 )
+
+var _ Context = &valueCtx{}
 
 type Context interface {
 	context.Context
 	Get(key string) (any, bool)
 	Set(key string, val any)
+	Logger() *slog.Logger
 }
 
 type valueCtx struct {
-	lock sync.RWMutex
-
-	mux    *ServeMux
-	logger *slog.Logger
-
-	//reset
 	context.Context
+	mux *ServeMux
+
+	lock  sync.RWMutex
 	store map[string]any
+
+	logger *slog.Logger
 }
 
 func (c *valueCtx) Get(key string) (any, bool) {
@@ -39,14 +42,14 @@ func (c *valueCtx) Set(key string, val any) {
 	c.lock.Unlock()
 }
 
-func (c *valueCtx) Reset(context context.Context) {
-	clear(c.store)
-	c.Context = context
+func (c *valueCtx) Logger() *slog.Logger {
+	return c.logger
 }
 
-func newContext(mux *ServeMux) *valueCtx {
+func newContext(mux *ServeMux, r *http.Request) *valueCtx {
 	return &valueCtx{
-		mux:    mux,
-		logger: mux.logger,
+		Context: r.Context(),
+		mux:     mux,
+		logger:  mux.logger,
 	}
 }

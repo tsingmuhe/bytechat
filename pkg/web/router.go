@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"os"
 	"slices"
-	"sync"
 )
 
 var _ Router = &ServeMux{}
@@ -31,7 +30,6 @@ type ServeMux struct {
 	mux *http.ServeMux
 
 	middlewares []MiddlewareFunc
-	contextPool sync.Pool
 
 	logger *slog.Logger
 }
@@ -44,10 +42,6 @@ func NewServeMux(logger *slog.Logger) *ServeMux {
 	mux.logger = logger
 	if mux.logger == nil {
 		mux.logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	}
-
-	mux.contextPool.New = func() any {
-		return newContext(mux)
 	}
 
 	return mux
@@ -113,13 +107,7 @@ func (s *ServeMux) handle(method, path string, h HandlerFunc, m ...MiddlewareFun
 	chain := applyMiddlewares(h, slices.Concat(s.middlewares, m)...)
 
 	s.mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
-		c := s.contextPool.Get().(*valueCtx)
-		defer func() {
-			s.contextPool.Put(c)
-		}()
-
-		c.Reset(r.Context())
-
+		c := newContext(s, r)
 		chain(c, r, w)
 	})
 }
