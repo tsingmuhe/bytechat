@@ -10,7 +10,9 @@ type Config struct {
 }
 
 func (cfg *Config) InitLogger() *slog.Logger {
-	return slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+	return logger
 }
 
 func Load() Config {

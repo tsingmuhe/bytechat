@@ -2,18 +2,9 @@ package handlers
 
 import (
 	"log/slog"
-
-	"github.com/tsingmuhe/bytechat/pkg/web"
+	"net/http"
 )
 
-type Handler struct {
-	logger *slog.Logger
-}
-
-func New() *Handler {
-	return &Handler{}
-}
-
-func (h *Handler) HelloWorld(request *web.Request) *web.Response {
-	return nil
+func HelloWorld(r *http.Request, w http.ResponseWriter) {
+	slog.Info("hello world")
 }
