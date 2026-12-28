@@ -1,19 +1,17 @@
 package web
 
 import (
-	"log/slog"
 	"net/http"
-	"os"
 	"slices"
 )
 
-var _ Router = &ServeMux{}
+type HandlerFunc func(r *http.Request, w http.ResponseWriter)
+
+type MiddlewareFunc func(next HandlerFunc) HandlerFunc
 
 type Router interface {
-	Group(path string, f func(r Router))
-
+	Group(prefix string, f func(r Router))
 	Use(m ...MiddlewareFunc)
-
 	GET(path string, h HandlerFunc, m ...MiddlewareFunc)
 	HEAD(path string, h HandlerFunc, m ...MiddlewareFunc)
 	POST(path string, h HandlerFunc, m ...MiddlewareFunc)
@@ -27,34 +25,24 @@ type Router interface {
 }
 
 type ServeMux struct {
-	mux *http.ServeMux
-
+	mux         *http.ServeMux
 	middlewares []MiddlewareFunc
-
-	logger *slog.Logger
 }
 
-func NewServeMux(logger *slog.Logger) *ServeMux {
-	mux := new(ServeMux)
-
-	mux.mux = http.NewServeMux()
-
-	mux.logger = logger
-	if mux.logger == nil {
-		mux.logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
+func NewServeMux() *ServeMux {
+	return &ServeMux{
+		mux: http.NewServeMux(),
 	}
-
-	return mux
 }
 
 func (s *ServeMux) Use(m ...MiddlewareFunc) {
 	s.middlewares = append(s.middlewares, m...)
 }
 
-func (s *ServeMux) Group(path string, f func(r Router)) {
+func (s *ServeMux) Group(prefix string, f func(r Router)) {
 	g := &routeGroup{
 		mux:    s,
-		prefix: path,
+		prefix: prefix,
 	}
 	f(g)
 }
@@ -104,12 +92,18 @@ func (s *ServeMux) handle(method, path string, h HandlerFunc, m ...MiddlewareFun
 	if method != "" {
 		p = method + " " + path
 	}
-	chain := applyMiddlewares(h, slices.Concat(s.middlewares, m)...)
+	handle := applyMiddlewares(h, slices.Concat(s.middlewares, m)...)
 
 	s.mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
-		c := newContext(s, r)
-		chain(c, r, w)
+		handle(r, w)
 	})
+}
+
+func applyMiddlewares(h HandlerFunc, middlewares ...MiddlewareFunc) HandlerFunc {
+	for _, m := range slices.Backward(middlewares) {
+		h = m(h)
+	}
+	return h
 }
 
 func (s *ServeMux) ServeHTTP(w http.ResponseWriter, r *http.Request) {

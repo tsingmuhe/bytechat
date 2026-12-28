@@ -5,8 +5,10 @@ import (
 	"github.com/tsingmuhe/bytechat/pkg/web"
 )
 
-func API(router web.Router) {
+func API(h *handlers.Handler, router web.Router) web.Router {
 	router.Group("/api/v1", func(r web.Router) {
-		r.GET("/hello", handlers.HelloWorld)
+		r.GET("/hello", h.HelloWorld)
 	})
+
+	return router
 }

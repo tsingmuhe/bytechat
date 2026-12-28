@@ -1,12 +1,19 @@
 package handlers
 
 import (
-	"fmt"
-	"net/http"
+	"log/slog"
 
 	"github.com/tsingmuhe/bytechat/pkg/web"
 )
 
-func HelloWorld(ctx web.Context, r *http.Request, w http.ResponseWriter) {
-	fmt.Fprintf(w, "hello world\n")
+type Handler struct {
+	logger *slog.Logger
+}
+
+func New() *Handler {
+	return &Handler{}
+}
+
+func (h *Handler) HelloWorld(request *web.Request) *web.Response {
+	return nil
 }
