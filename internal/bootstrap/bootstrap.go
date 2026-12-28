@@ -94,5 +94,6 @@ func Run() error {
 
 	app := New(logger)
 	routes.Init(app)
+
 	return app.Serve(cfg.Address)
 }
