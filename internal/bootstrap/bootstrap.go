@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -12,8 +13,9 @@ import (
 )
 
 type App struct {
-	addr string
-	mux  *web.ServeMux
+	mux *web.ServeMux
+
+	logger *slog.Logger
 }
 
 func (a *App) Group(prefix string, f func(r web.Router)) {
@@ -64,34 +66,33 @@ func (a *App) Any(path string, h web.HandlerFunc, m ...web.MiddlewareFunc) {
 	a.mux.Any(path, h, m...)
 }
 
-func (a *App) Serve() error {
+func (a *App) Serve(addr string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	return a.ServeWithContext(ctx)
+	return a.ServeWithContext(ctx, addr)
 }
 
-func (a *App) ServeWithContext(ctx context.Context) error {
-	svr := web.Server{Address: a.addr, Logger: logger}
-	if err := svr.Serve(ctx, mux); err != nil {
-		logger.Error("failed to serve", "error", err)
+func (a *App) ServeWithContext(ctx context.Context, addr string) error {
+	svr := web.Server{Address: addr, Logger: a.logger}
+	if err := svr.Serve(ctx, a.mux); err != nil {
+		a.logger.Error("failed to serve", "error", err)
 		return err
 	}
 	return nil
 }
 
-func New(config config.Config) *App {
+func New(logger *slog.Logger) *App {
 	return &App{
-		addr: ":8080",
-		mux:  web.NewServeMux(),
+		mux:    web.NewServeMux(),
+		logger: logger,
 	}
 }
 
 func Run() error {
 	cfg := config.Load()
+	logger := cfg.InitLogger()
 
-	app := New(cfg)
-
+	app := New(logger)
 	routes.Init(app)
-
-	return app.Serve()
+	return app.Serve(":8080")
 }
