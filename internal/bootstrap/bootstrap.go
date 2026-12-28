@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/tsingmuhe/bytechat/internal/config"
+	"github.com/tsingmuhe/bytechat/internal/db"
 	"github.com/tsingmuhe/bytechat/internal/routes"
 	"github.com/tsingmuhe/bytechat/pkg/web"
 )
@@ -91,6 +92,8 @@ func New(logger *slog.Logger) *App {
 func Run() error {
 	cfg := config.Load()
 	logger := cfg.InitLogger()
+
+	db.OpenDB(cfg.Database.DSN)
 
 	app := New(logger)
 	routes.Init(app)

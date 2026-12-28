@@ -7,6 +7,12 @@ import (
 
 type Config struct {
 	Address string
+
+	Database Database
+}
+
+type Database struct {
+	DSN string
 }
 
 func (cfg *Config) InitLogger() *slog.Logger {
@@ -18,5 +24,8 @@ func (cfg *Config) InitLogger() *slog.Logger {
 func Load() Config {
 	return Config{
 		Address: ":8080",
+		Database: Database{
+			DSN: "postgresql://postgres:admin@localhost:5432/appdb",
+		},
 	}
 }
