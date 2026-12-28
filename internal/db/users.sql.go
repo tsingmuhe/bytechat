@@ -59,11 +59,25 @@ WHERE id = $1 LIMIT 1
 `
 
 func GetUser(ctx context.Context, id int64) (*User, error) {
-	row := pool.QueryRowContext(ctx, getUser, id)
+	rows, err := pool.QueryContext(ctx, getUser, id)
+	if err != nil {
+		return nil, err
+	}
 
-	var user User
-	err := row.Scan(&user.ID, &user.Username, &user.Password, &user.CreateAt, &user.UpdateAt)
-	return &user, err
+	defer rows.Close()
+
+	if rows.Next() {
+		var item User
+		if err := rows.Scan(&item.ID, &item.Username, &item.Password, &item.CreateAt, &item.UpdateAt); err != nil {
+			return nil, err
+		}
+		return &item, nil
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return nil, nil
 }
 
 const listUsers = `
@@ -87,9 +101,9 @@ func ListUsers(ctx context.Context) ([]*User, error) {
 		}
 		items = append(items, &user)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-
 	return items, nil
 }
